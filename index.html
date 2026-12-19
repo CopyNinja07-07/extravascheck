@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ExtravasCheck</title>
+<meta name="description" content="A clip-on device that detects IV leaks under the skin and stops the flow at the bedside. A student research project at SMVDU, Katra.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3c5 7 9 11 9 16a9 9 0 0 1-18 0c0-5 4-9 9-16z' fill='%23c8372d'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=Spectral:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f6f7f9;
+  --ink:#141a3d;
+  --ink-soft:#4b5173;
+  --line:#d9dce6;
+  --skin:#e9c9a8;
+  --tissue:#f4dfc6;
+  --vein:#3a4aa6;
+  --leak:#c8372d;
+  --amber:#e9a11a;
+  --panel:#ffffff;
+  --serif:"Spectral",Georgia,serif;
+  --sans:"Hanken Grotesk",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --paper:#0f1330;
+    --ink:#eef0fa;
+    --ink-soft:#a9aed0;
+    --line:#2a3066;
+    --panel:#171c44;
+    --skin:#b98a63;
+    --tissue:#8e6a4d;
+    --vein:#6f80ee;
+    --leak:#ff6a5c;
+    --amber:#f2b441;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.65 var(--sans)}
+a{color:inherit}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+header.top{display:flex;justify-content:space-between;align-items:center;padding:22px 0}
+.brand{font:700 18px var(--sans);text-decoration:none;display:flex;align-items:center;gap:10px}
+.brand svg{width:22px;height:22px}
+nav a{margin-left:22px;text-decoration:none;color:var(--ink-soft);font-size:15px}
+nav a:hover{color:var(--ink)}
+:focus-visible{outline:3px solid var(--amber);outline-offset:3px;border-radius:4px}
+
+h1,h2,h3{font-family:var(--serif);line-height:1.12;margin:0}
+h1{font-size:clamp(40px,7vw,76px);font-weight:700;letter-spacing:-.02em;max-width:12ch}
+h2{font-size:clamp(28px,4vw,40px);font-weight:600;letter-spacing:-.01em;margin-bottom:18px;max-width:20ch}
+h3{font-size:22px;font-weight:600;margin-bottom:6px}
+p{margin:0 0 1em;max-width:62ch}
+.hindi{color:var(--leak);font-weight:500;margin-bottom:18px}
+
+.hero{padding:34px 0 60px;display:grid;grid-template-columns:1fr;gap:34px}
+.hero p.lead{font-size:20px;color:var(--ink-soft);max-width:46ch}
+
+/* simulator */
+.sim{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:20px}
+.sim svg{width:100%;height:auto;display:block}
+.sim-row{display:grid;grid-template-columns:1fr;gap:18px;margin-top:16px}
+label{font-weight:700;font-size:15px;display:block;margin-bottom:6px}
+input[type=range]{width:100%;accent-color:var(--leak)}
+.readout{display:flex;gap:28px;flex-wrap:wrap;align-items:baseline}
+.readout div{min-width:110px}
+.readout b{font:700 30px var(--serif);display:block;line-height:1.1}
+.readout span{font-size:14px;color:var(--ink-soft)}
+#status{font-weight:700}
+.state-ok{color:var(--vein)}
+.state-warn{color:var(--amber)}
+.state-stop{color:var(--leak)}
+.note{font-size:14px;color:var(--ink-soft);margin:14px 0 0}
+
+section{padding:64px 0;border-top:1px solid var(--line)}
+.two{display:grid;gap:30px}
+.stat{font:700 clamp(40px,6vw,60px)/1 var(--serif);color:var(--leak);white-space:nowrap}
+.stat-cap{color:var(--ink-soft);font-size:16px;margin-top:6px;max-width:30ch}
+.stats{display:grid;gap:28px}
+
+.steps{display:grid;gap:26px;margin-top:8px}
+.steps div{border-left:3px solid var(--amber);padding-left:18px}
+.steps p{margin:0;color:var(--ink-soft)}
+
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:10px;background:var(--panel);border:1px solid var(--line)}
+th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700}
+td.us,th.us{background:color-mix(in srgb,var(--amber) 16%,transparent);font-weight:700}
+.scroll{overflow-x:auto}
+
+.timeline{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:0}
+.timeline li{display:grid;grid-template-columns:120px 1fr;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.timeline li:last-child{border-bottom:0}
+.timeline strong{font-family:var(--serif);font-size:18px}
+.timeline p{margin:0;color:var(--ink-soft)}
+.here{background:var(--amber);color:#141a3d;border-radius:3px;padding:1px 7px;font-size:13px;font-weight:700;margin-left:8px}
+
+.team{display:grid;gap:24px}
+.team p{margin:0;color:var(--ink-soft)}
+.role{font-weight:700;color:var(--leak);margin-bottom:4px;font-size:15px}
+
+footer{border-top:1px solid var(--line);padding:34px 0 50px;color:var(--ink-soft);font-size:15px}
+footer a{color:var(--ink)}
+
+@media (min-width:760px){
+  .hero{grid-template-columns:1fr 1.25fr;align-items:center}
+  .two{grid-template-columns:1fr 1fr}
+  .stats{grid-template-columns:1fr 1fr}
+  .steps{grid-template-columns:repeat(3,1fr)}
+  .team{grid-template-columns:repeat(3,1fr)}
+  .sim-row{grid-template-columns:1fr 1fr;align-items:end}
+}
+@media (max-width:520px){
+  nav a:not(:last-child){display:none}
+  body{font-size:16px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3c5 7 9 11 9 16a9 9 0 0 1-18 0c0-5 4-9 9-16z" fill="#c8372d"/></svg>
+      ExtravasCheck
+    </a>
+    <nav>
+      <a href="#problem">Problem</a>
+      <a href="#how">How it works</a>
+      <a href="#progress">Status</a>
+      <a href="#team">Team</a>
+    </nav>
+  </header>
+
+  <main>
+  <div class="hero">
+    <div>
+      <p class="hindi" lang="hi">समय पर पहचान, समय पर रोक</p>
+      <h1>Catch the leak. Stop the harm.</h1>
+      <p class="lead">ExtravasCheck is a clip-on device that notices when an IV drip leaks under the skin and pinches the tube shut, without waiting for someone to spot the swelling.</p>
+    </div>
+
+    <div class="sim" aria-labelledby="simtitle">
+      <svg viewBox="0 0 520 250" role="img" aria-label="Cross-section of skin with an IV cannula. Moving the slider grows a pool of leaked fluid in the tissue.">
+        <rect x="0" y="62" width="520" height="26" fill="var(--skin)"/>
+        <rect x="0" y="88" width="520" height="112" fill="var(--tissue)"/>
+        <rect x="0" y="200" width="520" height="38" rx="3" fill="var(--vein)"/>
+        <text x="12" y="224" fill="#fff" font-size="13" font-family="Hanken Grotesk, sans-serif" font-weight="700">Vein</text>
+        <text x="12" y="112" fill="var(--ink)" opacity=".6" font-size="13" font-family="Hanken Grotesk, sans-serif">Tissue under the skin</text>
+        <!-- leak -->
+        <ellipse id="leak" cx="300" cy="170" rx="2" ry="1" fill="var(--leak)" opacity=".75"/>
+        <!-- cannula -->
+        <path d="M262 206 L300 150 L330 112" stroke="#9aa6d8" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <path d="M330 112 Q380 70 470 36" stroke="#9aa6d8" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <!-- sensor -->
+        <rect x="176" y="30" width="100" height="32" rx="4" fill="var(--ink)"/>
+        <circle cx="198" cy="46" r="4" fill="var(--amber)"/>
+        <circle cx="226" cy="46" r="4" fill="var(--leak)"/>
+        <circle cx="254" cy="46" r="4" fill="#fff"/>
+        <g stroke="var(--amber)" stroke-width="1.5" stroke-dasharray="4 4" opacity=".8">
+          <line x1="198" y1="62" x2="270" y2="150"/><line x1="226" y1="62" x2="285" y2="150"/><line x1="254" y1="62" x2="300" y2="150"/>
+        </g>
+        <!-- clamp -->
+        <g id="clamp">
+          <rect id="jawA" x="395" y="40" width="28" height="12" rx="2" fill="var(--leak)" transform="rotate(-36 409 46)"/>
+          <rect id="jawB" x="395" y="66" width="28" height="12" rx="2" fill="var(--leak)" transform="rotate(-36 409 72)"/>
+        </g>
+        <text x="352" y="22" fill="var(--ink)" font-size="13" font-family="Hanken Grotesk, sans-serif" font-weight="700">Pinch clamp</text>
+        <text x="176" y="22" fill="var(--ink)" font-size="13" font-family="Hanken Grotesk, sans-serif" font-weight="700">Clip-on sensor</text>
+      </svg>
+
+      <div class="sim-row">
+        <div>
+          <label id="simtitle" for="t">Time since the cannula slipped</label>
+          <input id="t" type="range" min="0" max="100" value="0" aria-describedby="status">
+        </div>
+        <div class="readout" aria-live="polite">
+          <div><b id="ratio">0%</b><span>change from baseline</span></div>
+          <div><b id="status" class="state-ok">Normal</b><span>device state</span></div>
+        </div>
+      </div>
+      <p class="note">An illustration, not measured data. The alarm level shown is the proposal's starting value (18% over three clean windows) and will be re-derived from phantom tests.</p>
+    </div>
+  </div>
+
+  <section id="problem">
+    <div class="two">
+      <div>
+        <h2>An IV leak is still caught by eye</h2>
+        <p>When the needle slips out of the vein, the drip keeps running and the drug pools under the skin. Strong medicines such as chemotherapy agents, potassium chloride and vasopressors can destroy the tissue around them, and in the worst cases that means skin grafts or loss of a limb.</p>
+        <p>Someone has to notice the swelling, and that happens late in newborns, unconscious patients and on understaffed night shifts. Infusion pumps watch the pressure in the line, so a slow leak under the skin passes straight through. Nobody is watching the tissue.</p>
+      </div>
+      <div class="stats">
+        <div>
+          <div class="stat">60.8</div>
+          <div class="stat-cap">infiltrations per 100 IV-days at baseline in a North Indian NICU</div>
+        </div>
+        <div>
+          <div class="stat">12–14%</div>
+          <div class="stat-cap">of cannulas with swelling or infiltration in a 900-patient Surat cohort</div>
+        </div>
+      </div>
+    </div>
+    <p class="note">Sources: Panghal et al., Indian J Child Health, 2019. Trivedi et al., Int Surg J, 2022.</p>
+  </section>
+
+  <section id="how">
+    <h2>It senses the leak, decides, and stops the flow</h2>
+    <p>The clip sits beside the catheter, never on it. Everything runs on the device, so it keeps working without a network.</p>
+    <div class="steps">
+      <div>
+        <h3>Sense</h3>
+        <p>Two near-infrared lights, at 850 and 950 nm, compare how much water sits in the tissue. A small piezo element listens for the acoustic change fluid causes, and a motion sensor notes when the limb is moving.</p>
+      </div>
+      <div>
+        <h3>Decide</h3>
+        <p>A low-power chip compares readings with the patient's own baseline and discards windows spoiled by movement. It raises the alarm only when the change persists across several clean readings.</p>
+      </div>
+      <div>
+        <h3>Act</h3>
+        <p>A clamp pinches the IV tube, a buzzer sounds and the nurse gets a Bluetooth alert. A manual quick-release means staff can always override it, and defined safe states cover power, sensor and clamp faults.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Others warn. This one is designed to stop the flow</h2>
+    <div class="scroll">
+    <table>
+      <thead><tr><th></th><th>Nurse check</th><th>Pump alarm</th><th>ivWatch (USA)</th><th class="us">ExtravasCheck</th></tr></thead>
+      <tbody>
+        <tr><th>What it watches</th><td>Visible swelling</td><td>Line pressure</td><td>Light near the IV site</td><td class="us">NIR, acoustic and motion</td></tr>
+        <tr><th>Senses tissue continuously</th><td>No</td><td>No</td><td>Yes</td><td class="us">Yes</td></tr>
+        <tr><th>Stops flow on a tissue leak</th><td>Manual</td><td>No</td><td>No, alert only</td><td class="us">Yes</td></tr>
+        <tr><th>Priced for Indian wards</th><td>Yes</td><td>Varies</td><td>Imported</td><td class="us">Yes</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="note">The ExtravasCheck column shows design goals, to be proven through prototype testing.</p>
+  </section>
+
+  <section id="progress">
+    <h2>Where we are, honestly</h2>
+    <p>ExtravasCheck is at technology readiness level 2. The problem study, prior-art review, system design, parts list and draft detection logic are done. No hardware has been tested yet, and the first grant is meant to fund that proof.</p>
+    <ul class="timeline">
+      <li><strong>Months 1–2</strong><p>Sensor bench on gel and silicone tissue phantoms.</p></li>
+      <li><strong>Months 3–4</strong><p>Custom circuit board, edge logic and pinch clamp, built into one prototype.</p></li>
+      <li><strong>Months 5–6</strong><p>Phantom validation at 10, 50 and 100 mL/hr, measuring sensitivity, false-alarm rate, detection time and fluid leaked before the stop. Provisional patent filed.<span class="here">next</span></p></li>
+      <li><strong>Months 7–12</strong><p>Feedback from doctors and nurses, a second design, then a hospital partner and an ethics plan.</p></li>
+    </ul>
+  </section>
+
+  <section id="team">
+    <h2>Three students from SMVDU, Katra</h2>
+    <div class="team">
+      <div><div class="role">CEO and lead researcher</div><h3>Suryansh Pratap Singh</h3><p>Leads the vision, the research and how the device is tested.</p></div>
+      <div><div class="role">Lead developer</div><h3>Nikhil Kumar</h3><p>Builds the hardware, firmware and detection software.</p></div>
+      <div><div class="role">Operations</div><h3>Raj Jha</h3><p>Runs procurement and timelines, and handles data modelling and validation.</p></div>
+    </div>
+    <p style="margin-top:22px">All three study B.Tech Mathematics and Computing at Shri Mata Vaishno Devi University. Principal investigator: Dr. Neeraj Tripathi. We are looking for clinical mentors and a hospital partner.</p>
+  </section>
+  </main>
+
+  <footer>
+    <p>Want to mentor, test or partner with us? Reach Suryansh on <a href="https://www.linkedin.com/in/suryansh-ps">LinkedIn</a>.</p>
+    <p>ExtravasCheck is a research prototype and is not a medical device approved for patient use.</p>
+  </footer>
+</div>
+
+<script>
+(function(){
+  var t=document.getElementById('t'),leak=document.getElementById('leak'),
+      ratio=document.getElementById('ratio'),status=document.getElementById('status'),
+      jawA=document.getElementById('jawA'),jawB=document.getElementById('jawB');
+  var ALARM=18;
+  function update(){
+    var v=+t.value;
+    var pct=Math.round(v*0.4);               /* 0 to 40% illustrative change */
+    leak.setAttribute('rx',2+v*1.05);
+    leak.setAttribute('ry',1+v*0.36);
+    ratio.textContent=pct+'%';
+    var s,cls;
+    if(pct<8){s='Normal';cls='state-ok'}
+    else if(pct<ALARM){s='Watching';cls='state-warn'}
+    else{s='Flow stopped';cls='state-stop'}
+    status.textContent=s;status.className=cls;
+    var closed=pct>=ALARM;
+    /* clamp jaws close together when stopped */
+    jawA.setAttribute('transform',closed?'rotate(-36 409 46) translate(0 9)':'rotate(-36 409 46)');
+    jawB.setAttribute('transform',closed?'rotate(-36 409 72) translate(0 -9)':'rotate(-36 409 72)');
+  }
+  t.addEventListener('input',update);update();
+})();
+</script>
+</body>
+</html>
